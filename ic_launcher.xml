@@ -1,0 +1,169 @@
+package com.example.warehousemanager;
+
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.View;
+import android.widget.Button;
+import android.widget.ProgressBar;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.example.warehousemanager.utils.FirebaseManager;
+import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.firestore.CollectionReference;
+import com.google.firebase.firestore.FieldValue;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Add or edit a single item. When an item id is passed in via intent extras the
+ * screen runs in "edit" mode and updates the existing document; otherwise it
+ * creates a new one. Writes also bump the parent warehouse's lastUpdated field.
+ */
+public class AddEditItemActivity extends AppCompatActivity {
+
+    public static final String EXTRA_WAREHOUSE_ID = "extra_warehouse_id";
+    public static final String EXTRA_ITEM_ID = "extra_item_id";
+    public static final String EXTRA_ITEM_NAME = "extra_item_name";
+    public static final String EXTRA_ITEM_AMOUNT = "extra_item_amount";
+    public static final String EXTRA_ITEM_NOTES = "extra_item_notes";
+    public static final String EXTRA_ITEM_PERSONAL_CODE = "extra_item_personal_code";
+
+    private String warehouseId;
+    private String itemId; // null => create mode
+
+    private TextInputLayout nameLayout, amountLayout;
+    private TextInputEditText nameInput, amountInput, notesInput, personalCodeInput;
+    private Button saveButton;
+    private ProgressBar progressBar;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_add_edit_item);
+
+        warehouseId = getIntent().getStringExtra(EXTRA_WAREHOUSE_ID);
+        itemId = getIntent().getStringExtra(EXTRA_ITEM_ID);
+
+        if (warehouseId == null) {
+            finish();
+            return;
+        }
+
+        boolean editMode = itemId != null;
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setTitle(editMode ? R.string.title_edit_item : R.string.title_add_item);
+        }
+
+        nameLayout = findViewById(R.id.nameLayout);
+        amountLayout = findViewById(R.id.amountLayout);
+        nameInput = findViewById(R.id.nameInput);
+        amountInput = findViewById(R.id.amountInput);
+        notesInput = findViewById(R.id.notesInput);
+        personalCodeInput = findViewById(R.id.personalCodeInput);
+        saveButton = findViewById(R.id.saveButton);
+        progressBar = findViewById(R.id.progressBar);
+
+        if (editMode) {
+            nameInput.setText(getIntent().getStringExtra(EXTRA_ITEM_NAME));
+            amountInput.setText(String.valueOf(getIntent().getLongExtra(EXTRA_ITEM_AMOUNT, 0)));
+            notesInput.setText(getIntent().getStringExtra(EXTRA_ITEM_NOTES));
+            personalCodeInput.setText(getIntent().getStringExtra(EXTRA_ITEM_PERSONAL_CODE));
+        }
+
+        saveButton.setOnClickListener(v -> save());
+    }
+
+    private void save() {
+        nameLayout.setError(null);
+        amountLayout.setError(null);
+
+        String name = nameInput.getText() != null ? nameInput.getText().toString().trim() : "";
+        String amountStr = amountInput.getText() != null ? amountInput.getText().toString().trim() : "";
+        String notes = notesInput.getText() != null ? notesInput.getText().toString().trim() : "";
+        String personalCode = personalCodeInput.getText() != null ? personalCodeInput.getText().toString().trim() : "";
+
+        boolean valid = true;
+        if (TextUtils.isEmpty(name)) {
+            nameLayout.setError(getString(R.string.error_empty_name));
+            valid = false;
+        }
+        long amount = 0;
+        if (TextUtils.isEmpty(amountStr)) {
+            amountLayout.setError(getString(R.string.error_empty_amount));
+            valid = false;
+        } else {
+            try {
+                amount = Long.parseLong(amountStr);
+                if (amount < 0) {
+                    amountLayout.setError(getString(R.string.error_negative_amount));
+                    valid = false;
+                }
+            } catch (NumberFormatException e) {
+                amountLayout.setError(getString(R.string.error_invalid_amount));
+                valid = false;
+            }
+        }
+        if (!valid) return;
+
+        CollectionReference itemsRef = FirebaseManager.itemsRef(warehouseId);
+        CollectionReference warehousesRef = FirebaseManager.warehousesRef();
+        if (itemsRef == null || warehousesRef == null) {
+            showError(getString(R.string.error_not_logged_in));
+            return;
+        }
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("itemName", name);
+        data.put("amount", amount);
+        data.put("notes", notes);
+        data.put("personalCode", personalCode);
+        data.put("lastUpdated", FieldValue.serverTimestamp());
+
+        setLoading(true);
+
+        // Touch the parent warehouse so it re-sorts to the top by lastUpdated.
+        warehousesRef.document(warehouseId)
+                .update("lastUpdated", FieldValue.serverTimestamp());
+
+        if (itemId == null) {
+            itemsRef.add(data)
+                    .addOnSuccessListener(ref -> finishWithSuccess())
+                    .addOnFailureListener(this::handleFailure);
+        } else {
+            itemsRef.document(itemId).set(data)
+                    .addOnSuccessListener(unused -> finishWithSuccess())
+                    .addOnFailureListener(this::handleFailure);
+        }
+    }
+
+    private void finishWithSuccess() {
+        setLoading(false);
+        finish();
+    }
+
+    private void handleFailure(@NonNull Exception e) {
+        setLoading(false);
+        showError(getString(R.string.error_save_failed));
+    }
+
+    private void setLoading(boolean loading) {
+        progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
+        saveButton.setEnabled(!loading);
+    }
+
+    private void showError(@NonNull String message) {
+        Snackbar.make(saveButton, message, Snackbar.LENGTH_LONG).show();
+    }
+
+    @Override
+    public boolean onSupportNavigateUp() {
+        finish();
+        return true;
+    }
+}

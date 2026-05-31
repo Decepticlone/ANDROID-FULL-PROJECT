@@ -1,0 +1,68 @@
+<resources>
+    <string name="app_name">Warehouse Manager</string>
+
+    <!-- Login -->
+    <string name="login_subtitle">Sign in to manage your warehouses</string>
+    <string name="hint_email">Email</string>
+    <string name="hint_password">Password</string>
+    <string name="hint_confirm_password">Confirm password</string>
+    <string name="helper_password">At least 6 characters</string>
+    <string name="action_login">Log in</string>
+    <string name="action_register">Create account</string>
+    <string name="prompt_register">No account yet? Register</string>
+    <string name="title_register">Create account</string>
+
+    <!-- Home -->
+    <string name="title_warehouses">My Warehouses</string>
+    <string name="add_warehouse">Add warehouse</string>
+    <string name="empty_warehouses">No warehouses yet.\nTap + to add your first one.</string>
+    <string name="warehouse_added">Warehouse added</string>
+    <string name="delete_warehouse">Delete warehouse</string>
+    <string name="confirm_delete_warehouse">Delete warehouse \"%1$s\" and all its items?</string>
+    <string name="no_location">No location set</string>
+    <string name="last_updated_fmt">Updated %1$s</string>
+
+    <!-- Warehouse dialog -->
+    <string name="hint_warehouse_code">Warehouse code</string>
+    <string name="hint_location">Location (address / description)</string>
+
+    <!-- Items -->
+    <string name="title_items">Items</string>
+    <string name="add_item">Add item</string>
+    <string name="empty_items">No items in this warehouse yet.\nTap + to add one.</string>
+    <string name="delete_item">Delete item</string>
+    <string name="confirm_delete_item">Delete item \"%1$s\"?</string>
+    <string name="amount_fmt">Qty: %1$d</string>
+    <string name="code_fmt">Code: %1$s</string>
+
+    <!-- Add / edit item -->
+    <string name="title_add_item">Add item</string>
+    <string name="title_edit_item">Edit item</string>
+    <string name="hint_item_name">Item name</string>
+    <string name="hint_amount">Amount</string>
+    <string name="hint_personal_code">Personal code (optional)</string>
+    <string name="hint_notes">Notes (optional)</string>
+
+    <!-- Common -->
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="logout">Log out</string>
+
+    <!-- Errors -->
+    <string name="error_invalid_email">Enter a valid email address</string>
+    <string name="error_empty_password">Enter your password</string>
+    <string name="error_weak_password">Password must be at least 6 characters</string>
+    <string name="error_password_mismatch">Passwords do not match</string>
+    <string name="error_login_failed">Login failed. Check your details and connection.</string>
+    <string name="error_register_failed">Registration failed. Try again.</string>
+    <string name="error_loading_data">Could not load data. Check your connection.</string>
+    <string name="error_save_failed">Could not save. Check your connection.</string>
+    <string name="error_delete_failed">Could not delete. Check your connection.</string>
+    <string name="error_empty_code">Enter a warehouse code</string>
+    <string name="error_empty_name">Enter an item name</string>
+    <string name="error_empty_amount">Enter an amount</string>
+    <string name="error_invalid_amount">Enter a valid number</string>
+    <string name="error_negative_amount">Amount cannot be negative</string>
+    <string name="error_not_logged_in">You are not logged in</string>
+</resources>

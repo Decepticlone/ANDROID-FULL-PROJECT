@@ -1,0 +1,57 @@
+package com.example.warehousemanager.utils;
+
+import androidx.annotation.Nullable;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.CollectionReference;
+import com.google.firebase.firestore.FirebaseFirestore;
+
+/**
+ * Centralizes Firebase Auth + Firestore access and builds the
+ * users/{uid}/warehouses/{warehouseId}/items collection paths.
+ */
+public final class FirebaseManager {
+
+    private FirebaseManager() {
+    }
+
+    public static FirebaseAuth auth() {
+        return FirebaseAuth.getInstance();
+    }
+
+    public static FirebaseFirestore db() {
+        return FirebaseFirestore.getInstance();
+    }
+
+    @Nullable
+    public static FirebaseUser currentUser() {
+        return auth().getCurrentUser();
+    }
+
+    @Nullable
+    public static String uid() {
+        FirebaseUser user = currentUser();
+        return user != null ? user.getUid() : null;
+    }
+
+    public static boolean isLoggedIn() {
+        return currentUser() != null;
+    }
+
+    /** users/{uid}/warehouses */
+    @Nullable
+    public static CollectionReference warehousesRef() {
+        String uid = uid();
+        if (uid == null) return null;
+        return db().collection("users").document(uid).collection("warehouses");
+    }
+
+    /** users/{uid}/warehouses/{warehouseId}/items */
+    @Nullable
+    public static CollectionReference itemsRef(String warehouseId) {
+        CollectionReference warehouses = warehousesRef();
+        if (warehouses == null) return null;
+        return warehouses.document(warehouseId).collection("items");
+    }
+}

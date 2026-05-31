@@ -1,0 +1,196 @@
+package com.example.warehousemanager;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.warehousemanager.adapters.WarehouseAdapter;
+import com.example.warehousemanager.models.Warehouse;
+import com.example.warehousemanager.utils.FirebaseManager;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.firestore.CollectionReference;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.Query;
+import com.google.firebase.firestore.QueryDocumentSnapshot;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Home screen. Shows a real-time list of the signed-in user's warehouses and
+ * lets them create new ones or open one to see its items.
+ */
+public class HomeActivity extends AppCompatActivity implements WarehouseAdapter.OnWarehouseClickListener {
+
+    private RecyclerView recyclerView;
+    private TextView emptyView;
+    private View progressBar;
+    private final List<Warehouse> warehouses = new ArrayList<>();
+    private WarehouseAdapter adapter;
+    private ListenerRegistration listenerRegistration;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_home);
+
+        // Guard: if somehow not logged in, bounce to login.
+        if (!FirebaseManager.isLoggedIn()) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
+
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle(R.string.title_warehouses);
+        }
+
+        recyclerView = findViewById(R.id.warehouseRecycler);
+        emptyView = findViewById(R.id.emptyView);
+        progressBar = findViewById(R.id.progressBar);
+
+        adapter = new WarehouseAdapter(warehouses, this);
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        recyclerView.setAdapter(adapter);
+
+        FloatingActionButton fab = findViewById(R.id.addWarehouseFab);
+        fab.setOnClickListener(v -> showAddWarehouseDialog());
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        attachWarehouseListener();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (listenerRegistration != null) {
+            listenerRegistration.remove();
+            listenerRegistration = null;
+        }
+    }
+
+    /** Live listener — UI updates automatically when data changes in Firestore. */
+    private void attachWarehouseListener() {
+        CollectionReference ref = FirebaseManager.warehousesRef();
+        if (ref == null) return;
+
+        progressBar.setVisibility(View.VISIBLE);
+        listenerRegistration = ref.orderBy("lastUpdated", Query.Direction.DESCENDING)
+                .addSnapshotListener((snapshots, error) -> {
+                    progressBar.setVisibility(View.GONE);
+                    if (error != null) {
+                        Snackbar.make(recyclerView,
+                                getString(R.string.error_loading_data), Snackbar.LENGTH_LONG).show();
+                        return;
+                    }
+                    warehouses.clear();
+                    if (snapshots != null) {
+                        for (QueryDocumentSnapshot doc : snapshots) {
+                            warehouses.add(doc.toObject(Warehouse.class));
+                        }
+                    }
+                    adapter.notifyDataSetChanged();
+                    emptyView.setVisibility(warehouses.isEmpty() ? View.VISIBLE : View.GONE);
+                });
+    }
+
+    private void showAddWarehouseDialog() {
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_add_warehouse, null);
+        TextInputEditText codeInput = dialogView.findViewById(R.id.warehouseCodeInput);
+        TextInputEditText locationInput = dialogView.findViewById(R.id.locationInput);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.add_warehouse)
+                .setView(dialogView)
+                .setPositiveButton(R.string.save, (dialog, which) -> {
+                    String code = codeInput.getText() != null ? codeInput.getText().toString().trim() : "";
+                    String location = locationInput.getText() != null ? locationInput.getText().toString().trim() : "";
+                    if (TextUtils.isEmpty(code)) {
+                        Snackbar.make(recyclerView, R.string.error_empty_code, Snackbar.LENGTH_LONG).show();
+                        return;
+                    }
+                    createWarehouse(code, location);
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void createWarehouse(String code, String location) {
+        CollectionReference ref = FirebaseManager.warehousesRef();
+        if (ref == null) return;
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("warehouseCode", code);
+        data.put("location", location);
+        data.put("lastUpdated", FieldValue.serverTimestamp());
+
+        ref.add(data)
+                .addOnSuccessListener(documentReference ->
+                        Snackbar.make(recyclerView, R.string.warehouse_added, Snackbar.LENGTH_SHORT).show())
+                .addOnFailureListener(e ->
+                        Snackbar.make(recyclerView, R.string.error_save_failed, Snackbar.LENGTH_LONG).show());
+    }
+
+    @Override
+    public void onWarehouseClick(@NonNull Warehouse warehouse) {
+        Intent intent = new Intent(this, WarehouseDetailsActivity.class);
+        intent.putExtra(WarehouseDetailsActivity.EXTRA_WAREHOUSE_ID, warehouse.getId());
+        intent.putExtra(WarehouseDetailsActivity.EXTRA_WAREHOUSE_CODE, warehouse.getWarehouseCode());
+        startActivity(intent);
+    }
+
+    @Override
+    public void onWarehouseLongClick(@NonNull Warehouse warehouse) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.delete_warehouse)
+                .setMessage(getString(R.string.confirm_delete_warehouse, warehouse.getWarehouseCode()))
+                .setPositiveButton(R.string.delete, (d, w) -> deleteWarehouse(warehouse))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void deleteWarehouse(@NonNull Warehouse warehouse) {
+        CollectionReference ref = FirebaseManager.warehousesRef();
+        if (ref == null || warehouse.getId() == null) return;
+        ref.document(warehouse.getId()).delete()
+                .addOnFailureListener(e ->
+                        Snackbar.make(recyclerView, R.string.error_delete_failed, Snackbar.LENGTH_LONG).show());
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_home, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.action_logout) {
+            FirebaseManager.auth().signOut();
+            Intent intent = new Intent(this, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+}

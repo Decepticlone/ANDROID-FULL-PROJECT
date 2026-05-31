@@ -1,0 +1,85 @@
+package com.example.warehousemanager.models;
+
+import com.google.firebase.firestore.DocumentId;
+import com.google.firebase.firestore.Exclude;
+import com.google.firebase.firestore.ServerTimestamp;
+
+import java.util.Date;
+
+/**
+ * Represents a single item stored at:
+ * users/{uid}/warehouses/{warehouseId}/items/{itemId}
+ */
+public class Item {
+
+    @DocumentId
+    private String id;          // Firestore document id
+
+    private String itemName;    // item_name
+    private long amount;        // amount (Integer in spec; long is safe in Firestore)
+    private String notes;       // free text notes
+    private String personalCode;// personal_code
+
+    @ServerTimestamp
+    private Date lastUpdated;    // server timestamp
+
+    // Required empty constructor for Firestore deserialization
+    public Item() {
+    }
+
+    public Item(String itemName, long amount, String notes, String personalCode) {
+        this.itemName = itemName;
+        this.amount = amount;
+        this.notes = notes;
+        this.personalCode = personalCode;
+    }
+
+    @Exclude
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getItemName() {
+        return itemName;
+    }
+
+    public void setItemName(String itemName) {
+        this.itemName = itemName;
+    }
+
+    public long getAmount() {
+        return amount;
+    }
+
+    public void setAmount(long amount) {
+        this.amount = amount;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
+
+    public String getPersonalCode() {
+        return personalCode;
+    }
+
+    public void setPersonalCode(String personalCode) {
+        this.personalCode = personalCode;
+    }
+
+    public Date getLastUpdated() {
+        return lastUpdated;
+    }
+
+    public void setLastUpdated(Date lastUpdated) {
+        this.lastUpdated = lastUpdated;
+    }
+}

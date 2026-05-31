@@ -1,0 +1,86 @@
+package com.example.warehousemanager.adapters;
+
+import android.text.format.DateFormat;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.warehousemanager.R;
+import com.example.warehousemanager.models.Warehouse;
+
+import java.util.Date;
+import java.util.List;
+
+/** Binds {@link Warehouse} objects to rows in the Home screen list. */
+public class WarehouseAdapter extends RecyclerView.Adapter<WarehouseAdapter.WarehouseViewHolder> {
+
+    public interface OnWarehouseClickListener {
+        void onWarehouseClick(@NonNull Warehouse warehouse);
+        void onWarehouseLongClick(@NonNull Warehouse warehouse);
+    }
+
+    private final List<Warehouse> warehouses;
+    private final OnWarehouseClickListener listener;
+
+    public WarehouseAdapter(List<Warehouse> warehouses, OnWarehouseClickListener listener) {
+        this.warehouses = warehouses;
+        this.listener = listener;
+    }
+
+    @NonNull
+    @Override
+    public WarehouseViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_warehouse, parent, false);
+        return new WarehouseViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull WarehouseViewHolder holder, int position) {
+        holder.bind(warehouses.get(position), listener);
+    }
+
+    @Override
+    public int getItemCount() {
+        return warehouses.size();
+    }
+
+    static class WarehouseViewHolder extends RecyclerView.ViewHolder {
+        private final TextView codeText, locationText, updatedText;
+
+        WarehouseViewHolder(@NonNull View itemView) {
+            super(itemView);
+            codeText = itemView.findViewById(R.id.warehouseCodeText);
+            locationText = itemView.findViewById(R.id.locationText);
+            updatedText = itemView.findViewById(R.id.updatedText);
+        }
+
+        void bind(@NonNull Warehouse warehouse, OnWarehouseClickListener listener) {
+            codeText.setText(warehouse.getWarehouseCode());
+            String location = warehouse.getLocation();
+            locationText.setText(location == null || location.isEmpty()
+                    ? itemView.getContext().getString(R.string.no_location)
+                    : location);
+
+            Date updated = warehouse.getLastUpdated();
+            if (updated != null) {
+                CharSequence formatted = DateFormat.format("dd/MM/yyyy HH:mm", updated);
+                updatedText.setText(itemView.getContext()
+                        .getString(R.string.last_updated_fmt, formatted));
+                updatedText.setVisibility(View.VISIBLE);
+            } else {
+                updatedText.setVisibility(View.GONE);
+            }
+
+            itemView.setOnClickListener(v -> listener.onWarehouseClick(warehouse));
+            itemView.setOnLongClickListener(v -> {
+                listener.onWarehouseLongClick(warehouse);
+                return true;
+            });
+        }
+    }
+}

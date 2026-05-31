@@ -1,0 +1,102 @@
+package com.example.warehousemanager.adapters;
+
+import android.text.format.DateFormat;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.warehousemanager.R;
+import com.example.warehousemanager.models.Item;
+
+import java.util.Date;
+import java.util.List;
+
+/** Binds {@link Item} objects to rows in the warehouse details list. */
+public class ItemAdapter extends RecyclerView.Adapter<ItemAdapter.ItemViewHolder> {
+
+    public interface OnItemClickListener {
+        void onItemClick(@NonNull Item item);
+        void onItemLongClick(@NonNull Item item);
+    }
+
+    private final List<Item> items;
+    private final OnItemClickListener listener;
+
+    public ItemAdapter(List<Item> items, OnItemClickListener listener) {
+        this.items = items;
+        this.listener = listener;
+    }
+
+    @NonNull
+    @Override
+    public ItemViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_item, parent, false);
+        return new ItemViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ItemViewHolder holder, int position) {
+        holder.bind(items.get(position), listener);
+    }
+
+    @Override
+    public int getItemCount() {
+        return items.size();
+    }
+
+    static class ItemViewHolder extends RecyclerView.ViewHolder {
+        private final TextView nameText, amountText, notesText, codeText, updatedText;
+
+        ItemViewHolder(@NonNull View itemView) {
+            super(itemView);
+            nameText = itemView.findViewById(R.id.itemNameText);
+            amountText = itemView.findViewById(R.id.amountText);
+            notesText = itemView.findViewById(R.id.notesText);
+            codeText = itemView.findViewById(R.id.personalCodeText);
+            updatedText = itemView.findViewById(R.id.updatedText);
+        }
+
+        void bind(@NonNull Item item, OnItemClickListener listener) {
+            nameText.setText(item.getItemName());
+            amountText.setText(itemView.getContext()
+                    .getString(R.string.amount_fmt, item.getAmount()));
+
+            String notes = item.getNotes();
+            if (notes == null || notes.isEmpty()) {
+                notesText.setVisibility(View.GONE);
+            } else {
+                notesText.setText(notes);
+                notesText.setVisibility(View.VISIBLE);
+            }
+
+            String code = item.getPersonalCode();
+            if (code == null || code.isEmpty()) {
+                codeText.setVisibility(View.GONE);
+            } else {
+                codeText.setText(itemView.getContext().getString(R.string.code_fmt, code));
+                codeText.setVisibility(View.VISIBLE);
+            }
+
+            Date updated = item.getLastUpdated();
+            if (updated != null) {
+                CharSequence formatted = DateFormat.format("dd/MM/yyyy HH:mm", updated);
+                updatedText.setText(itemView.getContext()
+                        .getString(R.string.last_updated_fmt, formatted));
+                updatedText.setVisibility(View.VISIBLE);
+            } else {
+                updatedText.setVisibility(View.GONE);
+            }
+
+            itemView.setOnClickListener(v -> listener.onItemClick(item));
+            itemView.setOnLongClickListener(v -> {
+                listener.onItemLongClick(item);
+                return true;
+            });
+        }
+    }
+}
